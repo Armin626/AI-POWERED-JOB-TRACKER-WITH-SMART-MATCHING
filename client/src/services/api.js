@@ -1,6 +1,5 @@
 // API service for backend communication
-// Use deployed backend URL
-const API_BASE = 'https://job-tracker-server-six.vercel.app/api';
+const API_BASE = 'https://ai-powered-job-tracker-with-smart-elab.onrender.com/api';
 
 async function request(endpoint, options = {}) {
   const response = await fetch(`${API_BASE}${endpoint}`, {
