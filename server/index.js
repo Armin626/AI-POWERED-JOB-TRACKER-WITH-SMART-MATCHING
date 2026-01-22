@@ -18,7 +18,8 @@ const fastify = Fastify({
 
 // Register plugins
 await fastify.register(cors, {
-  origin: true, // Allow all origins in development
+  // Restrict CORS to the deployed frontend for production
+  origin: 'https://ai-powered-job-tracker-with-smart-m.vercel.app',
   credentials: true
 });
 

@@ -1,5 +1,6 @@
 // API service for backend communication
-const API_BASE = '/api';
+// Use deployed backend URL
+const API_BASE = 'https://job-tracker-server-six.vercel.app/api';
 
 async function request(endpoint, options = {}) {
   const response = await fetch(`${API_BASE}${endpoint}`, {
