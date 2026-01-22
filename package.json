@@ -1,0 +1,17 @@
+{
+  "name": "ai-job-portal",
+  "version": "1.0.0",
+  "description": "AI-powered job portal with smart matching, filtering, and application tracking",
+  "scripts": {
+    "dev": "concurrently \"npm run dev:server\" \"npm run dev:client\"",
+    "dev:server": "cd server && npm install && npm run dev",
+    "dev:client": "cd client && npm install && npm run dev",
+    "install:all": "npm install && cd server && npm install && cd ../client && npm install"
+  },
+  "keywords": ["job-portal", "ai", "react", "fastify", "gemini"],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "concurrently": "^8.2.0"
+  }
+}
