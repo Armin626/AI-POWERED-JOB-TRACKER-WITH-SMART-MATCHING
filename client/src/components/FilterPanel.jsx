@@ -147,6 +147,32 @@ export function FilterPanel({ filters, onFilterChange }) {
         />
       </div>
 
+      {/* Country/Region */}
+      <div className="filter-section">
+        <label className="label">Country/Region</label>
+        <div className="filter-options" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
+          {[
+            { value: '', label: 'All countries' },
+            { value: 'us', label: '🇺🇸 USA' },
+            { value: 'gb', label: '🇬🇧 UK' },
+            { value: 'ca', label: '🇨🇦 Canada' },
+            { value: 'in', label: '🇮🇳 India' },
+            { value: 'au', label: '🇦🇺 Australia' },
+            { value: 'de', label: '🇩🇪 Germany' },
+            { value: 'fr', label: '🇫🇷 France' },
+          ].map(option => (
+            <button
+              key={option.value}
+              className={`filter-option ${filters.country === option.value ? 'active' : ''}`}
+              onClick={() => handleChange('country', option.value)}
+              style={{ fontSize: '0.9rem', padding: '0.5rem' }}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
       {/* Match Score */}
       <div className="filter-section">
         <label className="label">Match Score</label>

@@ -12,7 +12,7 @@ export function initGemini() {
   
   try {
     genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-    model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
+    model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
     console.log('✅ Gemini AI initialized for job matching');
     return true;
   } catch (error) {
@@ -127,18 +127,16 @@ function calculateKeywordMatch(resumeText, job) {
 
 // Calculate match score - tries Gemini first, falls back to keyword matching
 export async function calculateMatchScore(resumeText, job) {
-  // Always use keyword matching for now (fast and reliable)
-  // Can enable Gemini for higher accuracy if API key is available
-  
-  if (model && process.env.USE_GEMINI_MATCHING === 'true') {
+  // Use Gemini if available (faster and more accurate)
+  if (model) {
     try {
       return await calculateGeminiMatch(resumeText, job);
     } catch (e) {
-      console.log(`Gemini failed for ${job.title}, using keyword match`);
+      console.log(`Gemini failed for ${job.title}, using keyword match:`, e.message);
     }
   }
   
-  // Use smart keyword matching
+  // Fallback to smart keyword matching
   return calculateKeywordMatch(resumeText, job);
 }
 

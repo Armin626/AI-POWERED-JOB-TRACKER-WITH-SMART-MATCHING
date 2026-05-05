@@ -1,76 +1,30 @@
 // Jobs routes - Fetches from Adzuna API with AI matching
-import { getJobsFromAPI, filterJobs, getJobById, getAllSkills, getAllLocations, setCachedJobs } from '../services/jobService.js';
+import { getJobsFromAPI, filterJobs, getJobById, getAllSkills, getAllLocations, getCountries, setCachedJobs } from '../services/jobService.js';
 import { calculateBatchMatchScores } from '../services/matchService.js';
 import { getResume } from '../storage/redisStore.js';
 import { saveMatchScores, getMatchScores } from '../storage/redisStore.js';
 
 export default async function jobRoutes(fastify) {
   // Get all jobs with optional filters
-  fastify.get('/api/jobs', async (request) => {
-    const { title, skills, datePosted, jobType, workMode, location, matchScore, query } = request.query;
-    
-    // Fetch jobs from API (uses cache if available)
-    const searchQuery = query || title || 'software developer';
-    // Pass location (city/region) to help fine-tune the search
-    let jobs = await getJobsFromAPI(searchQuery, location);
-    
-    // Store in cache for other endpoints
-    setCachedJobs(jobs);
-    
-    // Apply filters (only if they weren't used as the primary search)
-    const filters = {};
-    // Only filter by title locally if it wasn't the API query
-    if (title && title !== searchQuery) filters.title = title;
-    
-    if (skills) filters.skills = skills.split(',');
-    if (datePosted) filters.datePosted = datePosted;
-    if (jobType) filters.jobType = jobType;
-    if (workMode) filters.workMode = workMode;
-    // Only filter by location locally if it wasn't passed to API
-    if (location && location !== location) filters.location = location; // Logic: if passed to API, trust API
-    
-    // Actually, simply: don't filter by location if we passed it to API
-    // The previous line was buggy logic. Let's fix:
-    if (location && !jobs.length) filters.location = location; // Only filter if we aren't using API results? No.
-    
-    // Correct logic:
-    // If we passed `location` to getJobsFromAPI, Adzuna handled it.
-    // If we didn't pass it (e.g. mock data fallback or complex query), we might need it.
-    // But since we always pass it now, we should skip strict local filtering for location to avoid "Bangalore" vs "Bengaluru" mismatches.
-    
-    jobs = filterJobs(jobs, {
-      ...filters,
-      // Pass title/location only if we want strict filtering. 
-      // If we want to rely on the API's fuzzy match, exclude them from local filters.
-      title: (title && title !== searchQuery) ? title : undefined,
-      location: undefined // We trust the API or want to show all results from the location search
-    });
-    
-    // Get cached match scores if available
-    const cachedScores = await getMatchScores();
-    
-    // Attach match scores to jobs
-    if (cachedScores && Object.keys(cachedScores).length > 0) {
-      jobs = jobs.map(job => ({
-        ...job,
-        matchScore: cachedScores[job.id]?.score || null,
-        matchReasons: cachedScores[job.id]?.reasons || []
-      }));
+  fastify.get('/api/jobs', async (request, reply) => {
+    try {
+      console.log('API /jobs called');
+      const { title, skills, datePosted, jobType, workMode, location, country, matchScore, query, salaryMin, salaryMax, experience } = request.query;
       
-      // Filter by match score if requested
-      if (matchScore) {
-        if (matchScore === 'high') {
-          jobs = jobs.filter(job => job.matchScore && job.matchScore > 70);
-        } else if (matchScore === 'medium') {
-          jobs = jobs.filter(job => job.matchScore && job.matchScore >= 40 && job.matchScore <= 70);
-        }
-      }
+      // Fetch jobs from API (uses cache if available)
+      const searchQuery = query || title || 'software developer';
+      console.log('Fetching jobs for query:', searchQuery);
+      let jobs = await getJobsFromAPI(searchQuery, location, country);
+      console.log('Got jobs count:', jobs.length);
       
-      // Sort by match score if scores exist
-      jobs.sort((a, b) => (b.matchScore || 0) - (a.matchScore || 0));
+      // Return the fetched jobs
+      const response = { jobs: jobs || [], total: jobs?.length || 0 };
+      console.log('Returning response with', response.total, 'jobs');
+      return response;
+    } catch (error) {
+      console.error('❌ Error in /api/jobs route:', error);
+      return reply.status(500).send({ error: error.message });
     }
-    
-    return { jobs, total: jobs.length };
   });
   
   // Search jobs with specific query
@@ -120,8 +74,30 @@ export default async function jobRoutes(fastify) {
       return { error: 'No resume uploaded. Please upload a resume first.' };
     }
     
-    // Get current jobs from cache or fetch new ones
-    let jobs = await getJobsFromAPI('software developer');
+    // Get current jobs - try to fetch with broader queries
+    let jobs = [];
+    
+    // Try multiple search queries for better coverage
+    const searchQueries = ['software developer', 'engineer', 'developer', 'programmer', 'it'];
+    
+    for (const query of searchQueries) {
+      try {
+        const results = await getJobsFromAPI(query);
+        if (results && results.length > 0) {
+          jobs = [...jobs, ...results];
+          // Deduplicate by job id
+          jobs = Array.from(new Map(jobs.map(j => [j.id, j])).values());
+          console.log(`Fetched ${results.length} jobs for query "${query}", total: ${jobs.length}`);
+          if (jobs.length >= 150) break; // Stop if we have enough
+        }
+      } catch (e) {
+        console.log(`Failed to fetch for query "${query}":`, e.message);
+      }
+    }
+    
+    if (jobs.length === 0) {
+      jobs = await getJobsFromAPI('software developer');
+    }
     
     console.log(`🤖 Calculating AI match scores for ${jobs.length} jobs...`);
     
@@ -172,5 +148,10 @@ export default async function jobRoutes(fastify) {
   // Get available locations for filter dropdown
   fastify.get('/api/jobs/locations', async () => {
     return { locations: getAllLocations() };
+  });
+  
+  // Get available countries for filter dropdown
+  fastify.get('/api/jobs/countries', async () => {
+    return { countries: getCountries() };
   });
 }

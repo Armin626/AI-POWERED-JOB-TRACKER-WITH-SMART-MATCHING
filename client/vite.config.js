@@ -7,9 +7,14 @@ export default defineConfig({
     port: 3000,
     proxy: {
       '/api': {
-        target: 'https://ai-powered-job-tracker-with-smart-elab.onrender.com',
-        changeOrigin: true
+        //target: 'http://localhost:3001',
+        target: 'http://localhost:3001',
+        changeOrigin: true,
+        rewrite: (path) => path
       }
     }
+  },
+  define: {
+    'import.meta.env.VITE_API_URL': JSON.stringify(process.env.VITE_API_URL || '')
   }
 })

@@ -5,7 +5,9 @@ import multipart from '@fastify/multipart';
 import { config } from 'dotenv';
 import { initRedis } from './storage/redisStore.js';
 import { initGemini } from './services/matchService.js';
-
+/*import path from "path";
+import { fileURLToPath } from "url";
+*/
 import jobRoutes from './routes/jobs.js';
 import resumeRoutes from './routes/resume.js';
 import applicationRoutes from './routes/applications.js';
@@ -16,10 +18,20 @@ const fastify = Fastify({
   logger: true
 });
 
+// Determine allowed origins based on environment
+const getAllowedOrigins = () => {
+  if (process.env.NODE_ENV === 'production') {
+    // In production, only allow specific deployed frontend URL
+    const prodUrl = process.env.FRONTEND_URL || 'https://ai-powered-job-tracker-with-smart-m.vercel.app';
+    return [prodUrl];
+  }
+  // In development, allow localhost
+  return ['http://localhost:3000', 'http://localhost:3001'];
+};
+
 // Register plugins
 await fastify.register(cors, {
-  // Restrict CORS to the deployed frontend for production
-  origin: 'https://ai-powered-job-tracker-with-smart-m.vercel.app',
+  origin: getAllowedOrigins(),
   credentials: true
 });
 
@@ -71,3 +83,14 @@ try {
   fastify.log.error(err);
   process.exit(1);
 }
+
+  /*    const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+      app.register(require('@fastify/static'), {
+        root: path.join(__dirname, '../client/dist'),
+      });
+
+      app.get('/', async (req, reply) => {
+        return reply.sendFile('index.html');
+      });
+*/

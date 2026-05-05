@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: ai-job-tracker-server
+    env: node
+    root: server
+    buildCommand: "npm install"
+    startCommand: "npm start"

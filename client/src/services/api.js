@@ -1,5 +1,16 @@
 // API service for backend communication
-const API_BASE = 'https://ai-powered-job-tracker-with-smart-elab.onrender.com/api';
+
+const getAPIBase = () => {
+  // In production, use the env var (set VITE_API_URL on your host)
+  if (import.meta.env.PROD) {
+    //target: 'http://localhost:3001',
+    return import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
+  }
+  // In development, use a relative path so Vite's proxy handles it (no CORS issues)
+  return '/api';
+};
+
+const API_BASE = getAPIBase();
 
 async function request(endpoint, options = {}) {
   const response = await fetch(`${API_BASE}${endpoint}`, {
@@ -9,12 +20,12 @@ async function request(endpoint, options = {}) {
     },
     ...options,
   });
-  
+
   if (!response.ok) {
     const error = await response.json().catch(() => ({ error: 'Request failed' }));
     throw new Error(error.error || 'Request failed');
   }
-  
+
   return response.json();
 }
 
@@ -33,16 +44,18 @@ export const jobsApi = {
     });
     return request(`/jobs?${params}`);
   },
-  
+
   getJob: (id) => request(`/jobs/${id}`),
-  
+
   calculateMatches: () => request('/jobs/match', { method: 'GET' }),
-  
+
   getBestMatches: () => request('/jobs/best-matches'),
-  
+
   getSkills: () => request('/jobs/skills'),
-  
+
   getLocations: () => request('/jobs/locations'),
+
+  getCountries: () => request('/jobs/countries'),
 };
 
 // Resume API
@@ -50,17 +63,17 @@ export const resumeApi = {
   upload: async (file) => {
     const formData = new FormData();
     formData.append('file', file);
-    
+
     const response = await fetch(`${API_BASE}/resume/upload`, {
       method: 'POST',
       body: formData,
     });
-    
+
     return response.json();
   },
-  
+
   get: () => request('/resume'),
-  
+
   delete: () => request('/resume', { method: 'DELETE' }),
 };
 
@@ -70,13 +83,13 @@ export const applicationsApi = {
     const params = status && status !== 'all' ? `?status=${status}` : '';
     return request(`/applications${params}`);
   },
-  
-  create: (jobId, status = 'applied') => 
+
+  create: (jobId, status = 'applied') =>
     request('/applications', {
       method: 'POST',
       body: JSON.stringify({ jobId, status }),
     }),
-  
+
   updateStatus: (id, status) =>
     request(`/applications/${id}`, {
       method: 'PUT',
@@ -92,3 +105,5 @@ export const chatApi = {
       body: JSON.stringify({ message }),
     }),
 };
+
+
